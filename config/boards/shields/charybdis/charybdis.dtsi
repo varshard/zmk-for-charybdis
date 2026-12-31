@@ -1,5 +1,9 @@
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <dt-bindings/led/led.h>
+#include <dt-bindings/input/input-event-codes.h>
+
+#include <input/processors.dtsi>
+#include <input/processors/runtime-input-processor.dtsi>
 
 #include <physical_layouts.dtsi>
 
@@ -80,6 +84,23 @@
 	zmk,underglow = &led_strip;
     };
 
+    trackball_listener: trackball_listener_0 {
+        compatible = "zmk,input-listener";
+        status = "disabled";
+        input-processors = <&mouse_runtime_input_processor &scroll_runtime_input_processor>;
+    };
+
+    trackball_layout: trackball_layout {
+        compatible = "cormoran,physical-layout-trackball";
+        display-name = "Trackball";
+        size = <180>;
+        x = <1200>;
+        y = <420>;
+
+        linked-device-identifiers = "mouse", "scroll";
+        linked-subsystems = "cormoran_rip", "cormoran_rip";
+    };
+
     default_transform: keymap_transform_0 {
 		compatible = "zmk,matrix-transform";
         columns = <12>;
@@ -147,6 +168,13 @@
 	transform = <&default_transform>;
 	kscan = <&kscan0>;
 
+};
+
+&spi0 {
+    trackball_r: trackball_r@0 {
+        status = "disabled";
+        reg = <0>;
+    };
 };
 
 zephyr_udc0: &usbd { 

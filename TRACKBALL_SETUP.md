@@ -1,103 +1,58 @@
 # Charybdis + Trackball (PMW3610) Setup Notes
 
-> This repo already includes the PMW3610 driver module and a trackball node on the **right half** (central).  
-> Below are the missing/optional pieces to make it fully functional.
+> This repo now uses **cormoran's ZMK fork and modules**, matching the setup from `zmk-keyboard-dya2`, adapted for the Charybdis split.
+> The trackball lives on the **right half** (central) and is configured through the `right-trackball` snippet.
 
 ---
 
-## Current state ✅
+## Right-side unique settings
 
-| File | Status |
-|------|--------|
-| `config/west.yml` | Pulls `DoctorWangWang/zmk-pmw3610-driver` |
-| `config/boards/shields/charybdis/charybdis_right.overlay` | Trackball on SPI0 (`pixart,pmw3610`), IRQ P0.06, CS P0.20, `zmk,input-listener` |
-| `config/boards/shields/charybdis/charybdis_right.conf` | PMW3610 Kconfigs: CPI=400, orientation 90°, invert X, scroll tick 70, 125 Hz polling |
-| `config/charybdis.conf` | `CONFIG_ZMK_POINTING=y` (global) |
-| `config/build.yaml` | Right = central (has `studio-rpc-usb-uart`) |
-
----
-
-## Required changes
-
-### 1. Enable pointing on the central (right) half
-
-**File:** `config/boards/shields/charybdis/charybdis_right.conf`
-
-```diff
-+ CONFIG_ZMK_POINTING=y
-```
-
-> Without this, the sensor data isn't translated into mouse HID reports.
-
----
-
-### 2. Uncomment snipe / auto-mouse layers in overlay
-
-**File:** `config/boards/shields/charybdis/charybdis_right.overlay` (inside `trackball@0` node)
-
-```diff
--    //snipe-layers = <2>;
-+    snipe-layers = <2>;
--    // automouse-layer = <3>;
-+    automouse-layer = <3>;
-```
-
-Then add usable bindings on **layer 2** (snipe) and **layer 3** (auto-mouse) in `charybdis.keymap`. Currently those layers are empty (`&trans`).
-
----
-
-### 3. (Optional) Trackball click buttons
-
-If your trackball module has physical left/right click GPIOs, add them to the overlay:
-
-```dts
-trackball: trackball@0 {
-    ...
-    click-gpios = <&gpio0 5 GPIO_ACTIVE_LOW>, <&gpio0 7 GPIO_ACTIVE_LOW>;
-};
-```
-
-Then bind `&mkp MB1` / `&mkp MB2` in the keymap (already present on thumb cluster).
-
----
-
-### 4. (Optional) Runtime CPI / scroll control via Studio
-
-With ZMK Studio already enabled (`CONFIG_ZMK_STUDIO=y` + `ZMK_STUDIO_RPC`), you get `ZMK_BEHAVIOR_LOCAL_IDS` and `ZMK_BEHAVIOR_METADATA`. This lets you expose behaviors like:
-
-- `&trackball_cpi_inc` / `&trackball_cpi_dec`
-- `&trackball_scroll_tick_inc` / `&trackball_scroll_tick_dec`
-
-No extra Kconfig needed — just assign them to keys in the keymap.
+| File | Purpose |
+|------|---------|
+| `config/west.yml` / `config/west-dependency.yml` | Pulls cormoran's ZMK fork, custom Zephyr, and the module set used by DYA2 (default-layer, runtime-input-processor, runtime-macro/tapdance/combo, custom settings, PMW3610 driver with Studio RPC, etc.) |
+| `snippets/right-trackball/right-trackball.overlay` | SPI + PMW3610 definition for the Charybdis right half pins (SCK P0.08, MOSI/MISO P0.17, CS P0.20, IRQ P0.06) using the `cormoran,pmw3610` driver |
+| `snippets/right-trackball/right-trackball.conf` | Enables `CONFIG_ZMK_POINTING`, `CONFIG_PMW3610`, Studio RPC and custom settings for the PMW3610 |
+| `config/boards/shields/charybdis/charybdis.dtsi` | Defines a disabled `trackball_listener` wired to `mouse_runtime_input_processor` + `scroll_runtime_input_processor`, and a `cormoran,physical-layout-trackball` node |
+| `config/boards/shields/charybdis/charybdis_right.conf` | Central-half cormoran feature flags (Studio, default-layer, OS detection, split relay, custom RPC buffers, etc.) |
+| `config/charybdis.keymap` | Configures auto-mouse temp-layer, scroll active-layer, and adds Auto-mouse / Scroll layers |
+| `build.yaml` | Right-half build now appends the `right-trackball` snippet alongside `studio-rpc-usb-uart` |
 
 ---
 
 ## Build & flash
 
+After switching to cormoran's manifest, re-initialize west from the repo root:
+
 ```bash
-west build -b nice_nano_v2 -- -DSHIELD=charybdis_left
-west build -b nice_nano_v2 -- -DSHIELD=charybdis_right
+rm -rf dependencies
+west init -l config --mf west-standalone.yml
+west update --narrow
+west zephyr-export
 ```
 
-Flash both halves. The right (central) half handles trackball → mouse HID.
+Then build:
+
+```bash
+west zmk-build -d build/left -q -b nice_nano_v2 -- -DSHIELD=charybdis_left
+west zmk-build -d build/right -q -b nice_nano_v2 -- -DSHIELD=charybdis_right -DSNIPPET="studio-rpc-usb-uart\;right-trackball"
+```
+
+Flash both halves.
 
 ---
 
-## Verify
+## Keymap layers
 
-1. Cursor moves → trackball works.
-2. Layer 1 + trackball = scroll (already configured via `scroll-layers = <1>`).
-3. Layer 2 = snipe (precision aim).
-4. Layer 3 = auto-mouse (tap-to-move).
-5. ZMK Studio (https://zmk.studio) can remap layers/macros live after adding `&studio_unlock` key.
+- **Base** (0) — normal typing, trackball left/right click on bottom-center keys.
+- **Win** (1) — F-row, arrows, RGB controls, BT pair/clear.
+- **Mac** (2) — swapped GUI/Alt for macOS.
+- **Config** (3) — BT profile select/clear, bootloader, output toggle, `studio_unlock`, default-layer next.
+- **Mouse** (4) — auto-mouse layer: trackball keys emit mouse clicks; activated automatically by trackball movement.
+- **Scroll** (5) — trackball scroll mode; enter via sticky layer from the Mouse layer.
 
 ---
 
-## Files to edit (summary)
+## Notes
 
-| File | Change |
-|------|--------|
-| `config/boards/shields/charybdis/charybdis_right.conf` | Add `CONFIG_ZMK_POINTING=y` |
-| `config/boards/shields/charybdis/charybdis_right.overlay` | Uncomment `snipe-layers` & `automouse-layer` |
-| `config/charybdis.keymap` | Populate layers 2 & 3; add `&studio_unlock` key |
-| `config/boards/shields/charybdis/charybdis_right.overlay` | (Optional) Add `click-gpios` if hardware has buttons |
+- The PMW3610 is now driven by `cormoran,pmw3610` instead of the `pixart,pmw3610` driver. Scrolling and auto-mouse are handled by runtime input processors, not driver properties.
+- Split transport remains BLE by default. The cormoran split-relay / custom-settings infrastructure is enabled on the central half so Studio and runtime features can talk to the peripheral half.
