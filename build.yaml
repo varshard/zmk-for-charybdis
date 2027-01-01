@@ -13,13 +13,13 @@
 #
 ---
 include:
-  - board: nice_nano_v2
+  - board: nice_nano
     shield: charybdis_left
-  - board: nice_nano_v2
+  - board: nice_nano
     shield: charybdis_right
     snippets:
       - studio-rpc-usb-uart
       - right-trackball
     cmake-args: -DCONFIG_ZMK_STUDIO=y
-  - board: nice_nano_v2
+  - board: nice_nano
     shield: settings_reset
