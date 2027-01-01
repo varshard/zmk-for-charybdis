@@ -8,6 +8,8 @@ manifest:
       url-base: https://github.com/cormoran
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
+    - name: urob
+      url-base: https://github.com/urob
   projects:
     - name: zmk-west-commands
       import: true
@@ -63,6 +65,30 @@ manifest:
     - name: zmk-feature-runtime-tapdance
       revision: e1f0fa2c8b0d72434e2277e07e7dddb4ce071ce8  # main
       import: true
+
+    # urob modules that are fully compatible with the cormoran/Charybdis setup
+    # (self-contained; no overlap with existing runtime-* modules)
+    - name: zmk-helpers
+      remote: urob
+      path: modules/zmk/helpers
+      revision: 7bcba18fc8df27303eb92a435d33ea870cc51f98  # main (2026-10-19)
+    - name: zmk-auto-layer
+      remote: urob
+      path: modules/zmk/auto-layer
+      revision: b50d514219c5ad61198f9a8be137c59d0674b11c  # main (2026-10-19)
+    - name: zmk-adaptive-key
+      remote: urob
+      path: modules/zmk/adaptive-key
+      revision: e987227d625e8863343baf16bd11ff90310482a5  # main (2026-10-19)
+    - name: zmk-leader-key
+      remote: urob
+      path: modules/zmk/leader-key
+      revision: 4745294d5f2bc12bbdf91471dd85bfbdbb35c47d  # main (2026-10-19)
+    - name: zmk-unicode
+      remote: urob
+      path: modules/zmk/unicode
+      revision: a1ee16236de5f912a57cd4fe619b0d63b94ea9e5  # main (2026-11-09)
+
     # For development build only
     - name: zmk-module-devtool
     - name: zmk-feature-studio-rpc-perf
