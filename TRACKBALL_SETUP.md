@@ -33,8 +33,8 @@ west zephyr-export
 Then build:
 
 ```bash
-west zmk-build -d build/left -q -b nice_nano_v2 -- -DSHIELD=charybdis_left
-west zmk-build -d build/right -q -b nice_nano_v2 -- -DSHIELD=charybdis_right -DSNIPPET="studio-rpc-usb-uart\;right-trackball"
+west zmk-build -d build/left -q -b nice_nano -- -DSHIELD=charybdis_left
+west zmk-build -d build/right -q -b nice_nano -- -DSHIELD=charybdis_right -DSNIPPET="studio-rpc-usb-uart\;right-trackball"
 ```
 
 Flash both halves.
